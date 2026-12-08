@@ -1,8 +1,5 @@
 package com.sakin.study;
 
-import java.io.*;
-import java.nio.file.*;
-
 public final class AudioCoreTest {
     static void check(boolean ok,String name){if(!ok)throw new AssertionError(name);}
     public static void main(String[] args)throws Exception{
@@ -18,10 +15,6 @@ public final class AudioCoreTest {
         for(int i=0;i<8;i++)m.scene(new String[]{"rapid"+i},new short[][]{leftRight},new float[]{.8f});
         m.levels(new String[]{"rapid7"},new float[]{.8f},1,.2f);m.render(block);
         check(m.layerCount()==1,"rapid switches discard superseded sources after crossfade");
-        for(String name:new String[]{"rain","window","ocean","stream","wind","brown","bubbles"}){
-            try(InputStream in=Files.newInputStream(Paths.get("assets/audio/"+name+".wav"))){short[] pcm=PcmWave.read(in);check(pcm.length==PcmMixer.RATE*60*2,"full minute: "+name);}
-        }
-        boolean rejected=false;try{PcmWave.read(new ByteArrayInputStream(new byte[12]));}catch(IOException e){rejected=true;}check(rejected,"reject malformed wave");
-        System.out.println("PASS: PCM stereo, exact loop wrap, smooth fade, rapid-switch cleanup, real bundled audio reader and invalid input");
+        System.out.println("PASS: PCM stereo, exact loop wrap, smooth fade, rapid-switch cleanup");
     }
 }

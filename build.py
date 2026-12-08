@@ -24,7 +24,7 @@ def java_tool(name):return JAVA/(name+('.exe' if os.name=='nt' else ''))
 def sdk_tool(name):return BT/(name+('.exe' if os.name=='nt' else ''))
 
 run(sdk_tool('aapt2'),'compile','--dir',ROOT/'res','-o',BUILD/'resources.zip')
-run(sdk_tool('aapt2'),'link','-o',BUILD/'base.apk','-I',PLATFORM,'--manifest',ROOT/'AndroidManifest.xml','--java',BUILD/'generated','-A',ROOT/'assets','-0','wav',BUILD/'resources.zip')
+run(sdk_tool('aapt2'),'link','-o',BUILD/'base.apk','-I',PLATFORM,'--manifest',ROOT/'AndroidManifest.xml','--java',BUILD/'generated','-A',ROOT/'assets','-0','ogg',BUILD/'resources.zip')
 sources=list((ROOT/'src').rglob('*.java'))+list((BUILD/'generated').rglob('*.java'))
 classpath=os.pathsep.join([str(PLATFORM),str(ROOT/'libs/adhan-1.2.1.jar')])
 run(java_tool('javac'),'--release','8','-encoding','UTF-8','-classpath',classpath,'-d',BUILD/'classes',*sources)

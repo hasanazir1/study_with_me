@@ -12,13 +12,13 @@
     "character": "study",
     "layers": [
       {
-        "file": "rain.wav",
+        "file": "rain.ogg",
         "name": "مطر ناعم",
         "volume": 90,
         "gain": 0.9
       },
       {
-        "file": "window.wav",
+        "file": "window.ogg",
         "name": "قطرات الشباك",
         "volume": 28,
         "gain": 0.3
@@ -38,13 +38,13 @@
     "character": "study",
     "layers": [
       {
-        "file": "ocean.wav",
+        "file": "ocean.ogg",
         "name": "أمواج البحر",
         "volume": 85,
         "gain": 0.9
       },
       {
-        "file": "wind.wav",
+        "file": "wind.ogg",
         "name": "نسمة ساحل",
         "volume": 22,
         "gain": 0.3
@@ -64,13 +64,13 @@
     "character": "study",
     "layers": [
       {
-        "file": "stream.wav",
+        "file": "stream.ogg",
         "name": "مياه جارية",
         "volume": 90,
         "gain": 0.9
       },
       {
-        "file": "bubbles.wav",
+        "file": "bubbles.ogg",
         "name": "فقاعات لطيفة",
         "volume": 20,
         "gain": 0.25
@@ -90,13 +90,13 @@
     "character": "study",
     "layers": [
       {
-        "file": "brown.wav",
+        "file": "brown.ogg",
         "name": "دفء منخفض",
         "volume": 95,
         "gain": 1
       },
       {
-        "file": "wind.wav",
+        "file": "wind.ogg",
         "name": "هواء خفيف",
         "volume": 10,
         "gain": 0.2

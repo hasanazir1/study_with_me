@@ -1,22 +1,24 @@
-"""Offline asset integrity and mix headroom checks, using only Python's standard library."""
+"""Offline asset integrity and mix headroom checks, using FFmpeg for independent decoding."""
 from pathlib import Path
-import array,hashlib,json,math,sys,wave
+import array,hashlib,json,subprocess,sys
 root=Path(__file__).resolve().parents[1]
 catalog=json.loads((root/'assets/scenes.json').read_text(encoding='utf-8'))
-report=json.loads((root/'assets/audio/analysis.json').read_text(encoding='utf-8'))
+report=json.loads((root/'tools/audio-analysis.json').read_text(encoding='utf-8'))
 peaks={};hashes=set()
 for name,expected in report.items():
-    path=root/'assets/audio'/f'{name}.wav'
+    path=root/'assets/audio'/f'{name}.ogg'
     digest=hashlib.sha256(path.read_bytes()).hexdigest()
     assert digest==expected['sha256'],f'{name}: asset changed without regenerating analysis'
     assert digest not in hashes,'Duplicated audio';hashes.add(digest)
-    with wave.open(str(path))as f:
-        assert (f.getnchannels(),f.getsampwidth(),f.getframerate(),f.getnframes())==(2,2,32000,1920000),name
-        pcm=array.array('h',f.readframes(f.getnframes()))
+    info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(path)]))['streams']
+    assert len(info)==1 and info[0]['codec_name']=='vorbis' and info[0]['channels']==2,name
+    assert int(info[0]['sample_rate'])==32000 and int(info[0]['duration_ts'])==1920000,name
+    raw=subprocess.check_output(['ffmpeg','-v','error','-i',str(path),'-f','s16le','pipe:1'])
+    pcm=array.array('h',raw)
+    assert len(pcm)==1920000*2,name
     if sys.byteorder!='little':pcm.byteswap()
-    peak=max(abs(x)for x in pcm)/32768;peaks[name+'.wav']=peak
+    peak=max(abs(x)for x in pcm)/32768;peaks[path.name]=peak
     assert peak<.90,f'{name}: insufficient headroom'
-    sampled=pcm[::32]
     assert any(pcm[i]!=pcm[i+1] for i in range(0,len(pcm),320)),f'{name}: duplicated mono'
     # A periodic recording boundary should look like an ordinary adjacent sample.
     ordinary=sorted(abs(pcm[i]-pcm[i-2])for i in range(2,len(pcm),320))

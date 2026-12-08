@@ -32,19 +32,20 @@
   <symbol id="icon-volume" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9Zm12 0q3 3 0 6m3-9q6 6 0 12"/></symbol>
   <symbol id="pin" viewBox="0 0 24 24"><path d="M19 10c0 6-7 11-7 11S5 16 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></symbol>
 <symbol id="chevron" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol><symbol id="book" viewBox="0 0 24 24"><path d="M3 5q5-2 9 2 4-4 9-2v14q-5-2-9 2-4-4-9-2ZM12 7v14"/></symbol><symbol id="sliders" viewBox="0 0 24 24"><path d="M4 7h7m6 0h3M4 17h3m6 0h7"/><circle cx="14" cy="7" r="3"/><circle cx="10" cy="17" r="3"/></symbol></defs></svg>
+<div id="roomLoading" role="status">جارٍ تجهيز غرفة الدراسة…</div>
 <section id="sessionSetup" class="game-setup" aria-labelledby="setupTitle" hidden>
  <header class="setup-top"><span class="setup-brand"><svg><use href="#leaf"/></svg> سَكَن</span><time id="setupTime"></time></header>
  <div class="setup-card">
    <div class="setup-heading"><h1 id="setupTitle">جلسة دراسة</h1><button data-control="openSettings" aria-label="الإعدادات"><svg><use href="#settings"/></svg></button></div>
    <button class="setup-prayer" id="setupPrayer"></button>
-   <label class="setup-goal">هدف الجلسة<input id="setupGoal" maxlength="120" placeholder="شو بدك تنجز اليوم؟" autocomplete="off"></label>
-   <span class="setup-label">دقائق التركيز / الراحة</span>
-   <div class="presets setup-presets"><button data-setup-preset="25">25 / 5</button><button data-setup-preset="50">50 / 10</button><button data-setup-preset="20">20 / 15</button><button id="setupCustom" data-control="customTimer">مخصّص</button></div>
-   <button class="setup-start" id="beginSession"><svg><use href="#play"/></svg> <span>ابدأ التركيز</span></button>
-   <nav class="setup-links"><button data-control="openAudio">الأصوات</button><button data-control="openJournal">المفكّرة</button><button data-control="clockAdjust">ضبط المؤقّت</button></nav>
+   <label class="setup-goal">هدف الجلسة (اختياري)<input id="setupGoal" maxlength="120" placeholder="شو بدك تنجز اليوم؟" autocomplete="off"></label>
+   <span class="setup-label">مدّة الجلسة بالدقائق</span>
+   <div class="presets setup-presets"><button data-setup-preset="25">٢٥ تركيز<small>٥ راحة</small></button><button data-setup-preset="50">٥٠ تركيز<small>١٠ راحة</small></button><button data-setup-preset="20">٢٠ تركيز<small>١٥ راحة</small></button><button id="setupCustom" data-control="customTimer">مخصّص</button></div>
+   <button class="setup-start" id="beginSession" type="button"><svg><use href="#play"/></svg> <span>ابدأ التركيز</span></button>
+   <nav class="setup-links"><button data-control="openAudio">الأصوات</button><button data-control="openJournal">المفكّرة</button><button data-control="openPrayers">الصلاة</button></nav>
  </div></section>
  <section id="gameRoom" aria-label="غرفة الدراسة" hidden>
- <div id="roomWorld"><img id="emptyPlate" alt=""><img id="studyPlate" alt="">
+ <div id="roomStage"><div id="roomWorld"><img id="emptyPlate" alt=""><img id="studyPlate" alt="">
  <div id="windowView" aria-hidden="true">
    <img class="window-rain" src="room/window-rain.webp" alt="">
    <img class="window-autumn" src="room/window-autumn.webp" alt="">
@@ -55,9 +56,33 @@
  <div id="lampGlow"></div>
  <div id="screenFace"><small id="screenPhase"></small><b id="screenDigits" dir="ltr" role="timer"></b></div>
  <div id="roomTargets"></div><svg id="calMap" hidden aria-label="تعديل نقاط الغرفة"></svg>
- </div><div id="sessionNotice" hidden><span></span><button data-control="cancelAutoBreak">إلغاء</button></div>
+ </div></div>
+ <header id="roomHeader" dir="rtl">
+   <button id="sessionMenu" type="button" aria-haspopup="dialog" aria-controls="toolsDialog">القائمة</button><time id="roomClock"></time><button type="button" id="roomPrayer"></button>
+ </header>
+ <nav id="sessionDock" aria-label="التحكم بالجلسة" dir="rtl">
+   <div class="dock-timer"><span id="dockPhase"></span><b id="dockTime" dir="ltr"></b></div>
+   <button id="dockPrimary" type="button"></button>
+   <button id="dockDuration" type="button">تغيير المدّة</button>
+   <button data-control="openAudio" type="button">الأصوات</button>
+   <button data-control="openPrayers" type="button">الصلاة</button>
+ </nav>
+ <div id="sessionNotice" hidden><span></span><button data-control="cancelAutoBreak">إلغاء</button></div>
  <div id="calBar" hidden><select id="calState" aria-label="صورة المعايرة"><option value="empty">غرفة فارغة</option><option value="study_notebook">الشخصية تدرس</option></select><select id="calObject" aria-label="العنصر"></select><button id="calExport">نسخ الإحداثيات</button><button id="calDone">تم</button></div>
  </section>
+ <dialog id="newFocusDialog" class="sheet small-sheet" aria-labelledby="newFocusTitle">
+   <div class="sheet-header"><h2 id="newFocusTitle">جلسة تركيز جديدة</h2><button type="button" data-close aria-label="إغلاق">×</button></div>
+   <form id="newFocusForm">
+     <div class="duration-shortcuts"><button type="button" data-duration="25,5">٢٥ تركيز<small>٥ راحة</small></button><button type="button" data-duration="50,10">٥٠ تركيز<small>١٠ راحة</small></button><button type="button" data-duration="20,15">٢٠ تركيز<small>١٥ راحة</small></button></div>
+     <div class="duration-fields"><label>دقائق التركيز<input id="newFocusMinutes" type="number" min="1" max="240" required inputmode="numeric"></label><label>دقائق الراحة<input id="newRestMinutes" type="number" min="1" max="120" required inputmode="numeric"></label></div>
+     <p class="muted small">بدء الجلسة الجديدة ينهي المؤقّت الحالي ويحفظ وقت دراستك.</p>
+     <button class="primary full">ابدأ التركيز</button>
+   </form></dialog>
+ <dialog id="prayerCityDialog" class="sheet small-sheet" aria-labelledby="prayerCityTitle">
+   <div class="sheet-header"><h2 id="prayerCityTitle">مدينتك لمواقيت الصلاة</h2><button type="button" data-close aria-label="إغلاق">×</button></div>
+   <label>المدينة<select id="prayerCity"></select></label>
+   <button class="primary full" id="viewCityPrayers">اعرض المواقيت</button>
+   <button class="secondary full" data-control="openSettings">مدينة أخرى أو تحديد موقعي</button></dialog>
  <dialog id="toolsDialog" class="sheet small-sheet"><div class="sheet-header"><h2>أدوات الغرفة</h2><button data-close aria-label="إغلاق">×</button></div><div class="tool-grid">
  <button data-control="openPrayers">مواقيت الصلاة</button><button data-control="openJournal">المفكّرة</button><button data-control="openAudio">مزيج الصوت</button><button data-control="openRoom">جوّ الشباك</button><button id="toolLamp">ضوء المصباح</button><button data-control="clockAdjust">ضبط المؤقّت</button><button data-control="openSettings">الإعدادات</button><button id="toolDisplay">ملء الشاشة</button><button id="endSession">إنهاء الجلسة</button></div></dialog>
  <dialog id="lampDialog" class="sheet small-sheet"><div class="sheet-header"><h2>ضوء المصباح</h2><button data-close aria-label="إغلاق">×</button></div><label class="lamp-level">شدة الإضاءة <input type="range" id="lampLevel" min="0" max="100" value="45"></label></dialog>
@@ -144,13 +169,14 @@
  <button id="permissionsHint" class="sr-only" hidden>ضبط الأذونات</button>
  </main><dialog id="clockDialog" class="sheet small-sheet" aria-labelledby="clockTitle"><div class="sheet-header"><h2 id="clockTitle">ضبط ساعة الدراسة</h2><button class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div><div class="preset-area quiet-controls"><div class="presets" role="group" aria-label="دقائق الدراسة والراحة"><button data-focus="25" data-rest="5" aria-pressed="true"><span dir="ltr">25 / 5</span></button><button data-focus="50" data-rest="10" aria-pressed="false"><span dir="ltr">50 / 10</span></button><button data-focus="20" data-rest="15" aria-pressed="false"><span dir="ltr">20 / 15</span></button><button id="customTimer" aria-pressed="false"><svg><use href="#sliders"/></svg><span id="customTimerLabel">مخصّص</span></button></div><p id="presetHint" class="sr-only">دقائق دراسة / دقائق راحة</p></div>
 <div class="clock-options"><button id="reset" class="secondary">إعادة ضبط</button><button id="nextPhase" class="secondary"></button></div><p id="roundLabel"></p></dialog><dialog id="journalDialog" class="sheet small-sheet ledger" aria-labelledby="journalTitle"><div class="sheet-header"><h2 id="journalTitle">مفكّرتي</h2><button class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div><button id="openTask" class="secondary full">هدف الجلسة · <span id="taskPreview"></span> ‹</button><form id="entryForm"><label>عنوان الموعد<input id="entryName" required maxlength="100" autocomplete="off"></label><label>اليوم والساعة<input id="entryWhen" type="datetime-local" required></label><button class="primary full">حفظ الموعد</button></form><p id="entryStatus" role="status"></p><ul id="entries"></ul></dialog><dialog id="audioDialog" class="sheet audio-sheet" aria-labelledby="audioTitle">
-  <div class="sheet-handle" aria-hidden="true"></div><div class="sheet-header"><div><span class="sheet-kicker">سكينة، على إيقاعك</span><h2 id="audioTitle">اختَر جوّك</h2></div><button class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
+  <div class="sheet-handle" aria-hidden="true"></div><div class="sheet-header"><div><span class="sheet-kicker">أصوات الدراسة</span><h2 id="audioTitle">الصوت والتشغيل</h2></div><button class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div>
   <p id="soundStatus" class="muted small">كل الأصوات على جوالك</p>
   <div id="soundChoices" class="sound-choices" role="group" aria-label="اختر صوتًا"></div>
+  <button id="miniSound" class="primary full" aria-pressed="false"><svg><use id="miniSoundIcon" href="#play"/></svg><span id="miniSoundLabel">شغّل الصوت</span></button>
   <div class="audio-mix"><div class="mix-heading"><span>المزيج الخاص فيك</span><span class="audio-badge">ستيريو · أوفلاين</span></div><p id="soundDescription" class="muted tiny"></p><div id="audioLayers"></div></div>
   <label class="volume-row master-volume"><svg aria-hidden="true"><use href="#icon-volume"/></svg><span class="small">الصوت العام</span><input id="volume" aria-label="الصوت العام" type="range" min="0" max="100" value="48"><output id="volumeValue">48%</output></label>
   <label class="sleep-row"><span>أوقف الصوت بعد</span><select id="audioSleep"><option value="0">بدون مؤقّت</option><option value="15">١٥ دقيقة</option><option value="30">٣٠ دقيقة</option><option value="60">ساعة</option><option value="90">ساعة ونصف</option></select></label><p id="audioSleepStatus" class="muted tiny" aria-live="polite"></p>
-  <button id="miniSound" class="primary full" aria-pressed="false"><svg><use id="miniSoundIcon" href="#play"/></svg><span id="miniSoundLabel">شغّل الصوت</span></button>
+
   <details class="audio-credits"><summary>عن التسجيلات وأصحابها</summary><p class="muted tiny">المطر: barkenov (#640655). قطرات الشباك: bastipictures (#243781). البحر: esh9419 (#417797، بمساهمات subtyrant وindieground). الجدول: Fabrizio84 (#457960). جميعها من Freesound بترخيص CC0. الهواء والضجيج البني والفقاعات ونغمة النهاية مولّدة للتطبيق. عولجت التسجيلات لتوازن الصوت وتنعيم التكرار. تفاصيل المصادر في ملف AUDIO بالمشروع.</p></details>
 </dialog>
 <dialog id="taskDialog" class="sheet small-sheet" aria-labelledby="taskTitle"><div class="sheet-handle" aria-hidden="true"></div><div class="sheet-header"><div><span class="sheet-kicker">شغلة وحدة هلّق</span><h2 id="taskTitle">شو بدك تدرس؟</h2></div><button class="icon-btn" data-close aria-label="إغلاق"><svg><use href="#close"/></svg></button></div><label class="form-label">هدف الجلسة<input id="task" maxlength="120" placeholder="مثلاً: أراجع فصل الشبكات" autocomplete="off"></label><button id="saveTask" class="primary full">هيّا نبدأ</button><div class="study-stats"><span>تركيزك اليوم <strong id="todayStudy">٠ دقيقة</strong></span><span id="todayRounds">٠ جلسات مكتملة</span></div></dialog>
@@ -207,7 +233,7 @@
     <button id="allowExact" class="permission-row"><span>التوقيت الدقيق</span><span id="exactStatus"></span></button>
     <p class="muted tiny">اضغط كل إذن لتفعيله. بدون التوقيت الدقيق ممكن يتأخر التنبيه بالخلفية. بعض الجوالات تحتاج السماح للتطبيق بالعمل بالخلفية من إعدادات البطارية.</p>
   </section>
-  <details class="cal-settings"><summary>أدوات متقدمة</summary><button id="calStart" class="secondary">معايرة مواضع اللمس</button></details><div class="about"><svg><use href="#leaf"/></svg><span>سَكَن ١.٥.٠ • مساحة هادئة للدراسة</span><p>مجاني، بدون إعلانات أو حساب. موقعك وإعداداتك وسجلّك يبقوا على جوالك. التسجيلات الطبيعية بترخيص CC0، وكل الأصوات محفوظة داخل التطبيق.</p><details><summary>المكتبات والتراخيص</summary><pre id="licenseText">حساب الصلاة: Adhan Java 1.2.1 — MIT
+  <details class="cal-settings"><summary>أدوات متقدمة</summary><button id="calStart" class="secondary">معايرة مواضع اللمس</button></details><div class="about"><svg><use href="#leaf"/></svg><span>سَكَن ١.٦.٠ • مساحة هادئة للدراسة</span><p>مجاني، بدون إعلانات أو حساب. موقعك وإعداداتك وسجلّك يبقوا على جوالك. التسجيلات الطبيعية بترخيص CC0، وكل الأصوات محفوظة داخل التطبيق.</p><details><summary>المكتبات والتراخيص</summary><pre id="licenseText">حساب الصلاة: Adhan Java 1.2.1 — MIT
 Copyright (c) 2016 Batoul Apps
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:

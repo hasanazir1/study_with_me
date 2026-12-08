@@ -25,9 +25,13 @@ public final class TimerCore {
         return running() ? Math.max(0, deadlineElapsed - elapsed) : remainingMs;
     }
 
-    public void configure(int focus, int rest) {
+    static void validateDurations(int focus, int rest) {
         if (focus < 1 || focus > 240 || rest < 1 || rest > 120)
-            throw new IllegalArgumentException("Invalid timer duration");
+            throw new IllegalArgumentException("مدة التركيز من ١ إلى ٢٤٠ دقيقة والراحة من ١ إلى ١٢٠ دقيقة");
+    }
+
+    public void configure(int focus, int rest) {
+        validateDurations(focus, rest);
         if (running() || status.equals("paused") || waitingForBreak())
             throw new IllegalStateException("Finish or reset the current timer first");
         focusMinutes = focus;
@@ -116,6 +120,16 @@ public final class TimerCore {
         next();
         start(start, wall - (elapsed - start));
         return true;
+    }
+
+    boolean changedBoot(int previous, int current, long elapsed, long wall) {
+        if (previous >= 0) return previous != current;
+        // Upgrades from APKs without a saved boot count can still compare their two clocks.
+        if (!running() && !waitingForBreak()) return false;
+        long monotonic = waitingForBreak() ? autoBreakElapsed : deadlineElapsed;
+        long calendar = waitingForBreak() ? autoBreakWall : deadlineWall;
+        return (running() && segmentStartElapsed > elapsed)
+                || Math.abs((monotonic - elapsed) - (calendar - wall)) > 120000L;
     }
 
     public void recoverAfterReboot(long wall) {

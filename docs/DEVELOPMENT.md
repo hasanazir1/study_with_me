@@ -17,7 +17,7 @@ Read `AGENTS.md` and `docs/PROGRESS.md` before a change. Use docs/PROGRESS.md fo
 - Node.js 22+ for JavaScript syntax checks; there are no npm dependencies.
 - For APK builds: official Android SDK Platform 35 and Build Tools 35.0.0. Set `ANDROID_SDK_ROOT` / `ANDROID_HOME`, or pass `--sdk`.
 - The owner's original private keystore for official signed updates. It is deliberately not in this repository.
-- NumPy, SciPy and ffmpeg only if regenerating/preparing audio. Existing loops are already bundled; see `docs/AUDIO.md` for precise sources and filenames.
+- FFmpeg and ffprobe for the audio integrity check. NumPy and SciPy only if regenerating the recordings. Existing loops are already bundled; see `docs/AUDIO.md` for precise sources and filenames.
 
 The current build uses SDK tools directly. It is not an Android Studio/Gradle project; do not silently migrate the build system as part of unrelated work.
 

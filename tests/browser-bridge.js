@@ -23,6 +23,7 @@ getAudioCatalog(){return JSON.stringify(window.SAKIN_AUDIO_CATALOG);},
 getSnapshot(){refresh();presentation.awake=(timer.status==='running'||Boolean(autoAt))&&settings.keepScreen;return JSON.stringify({timer,settings,presentation,now:now(),deviceTimezone:'Asia/Hebron',prayers:settings.configured?window.PRAYER_FIXTURE:[],todayMs:studied,todayRounds:rounds,soundPlaying,soundLoading:false,sleepRemainingMs:sleepAt?Math.max(0,sleepAt-now()):0,audioError:'',exactAlarms,notifications});},
 command(action,text){refresh();const d=JSON.parse(text);
  if(action==='start'){if(timer.status==='finished'){timer.phase=timer.phase==='focus'?'break':'focus';reset();}deadline=now()+timer.remainingMs;timer.status='running';}
+ else if(action==='startFocus'){timer.focusMinutes=d.focus??timer.focusMinutes;timer.breakMinutes=d.rest??timer.breakMinutes;timer.phase='focus';reset();deadline=now()+timer.remainingMs;timer.status='running';}
  else if(action==='pause'){timer.status='paused';if(settings.stopSoundWithTimer)soundPlaying=false;}
  else if(action==='end'){timer.phase='focus';reset();}
  else if(action==='reset')reset();

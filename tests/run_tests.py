@@ -10,7 +10,7 @@ classes=root/'build/tests'
 classes.mkdir(parents=True,exist_ok=True)
 library=root/'libs/adhan-1.2.1.jar'
 sources=[root/'src/com/sakin/study/TimerCore.java',root/'src/com/sakin/study/PrayerEngine.java',root/'tests/TimerCoreTest.java',root/'tests/PrayerEngineTest.java']
-sources += [root/'src/com/sakin/study/PcmMixer.java',root/'src/com/sakin/study/PcmWave.java',root/'tests/AutoBreakTest.java',root/'tests/AudioCoreTest.java']
+sources += [root/'src/com/sakin/study/PcmMixer.java',root/'tests/AutoBreakTest.java',root/'tests/AudioCoreTest.java']
 subprocess.run([str(java/('javac'+exe)),'--release','8','-Xlint:-options','-encoding','UTF-8','-cp',str(library),'-d',str(classes),*[str(s)for s in sources]],check=True)
 cp=os.pathsep.join([str(classes),str(library)])
 for test in ['TimerCoreTest','PrayerEngineTest','AutoBreakTest','AudioCoreTest']:

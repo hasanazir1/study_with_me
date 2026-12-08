@@ -7,7 +7,7 @@
 3. `docs/ROADMAP.md` for the accepted phased plan
 4. `docs/ARCHITECTURE.md` before changing native or UI behavior
 
-Current build: Android 1.5.0 / versionCode 9. The window views use packaged artwork and a glass mask. Start at docs/PROGRESS.md.
+Current build: Android 1.6.0 / versionCode 11. The window views use packaged artwork and a glass mask. Start at docs/PROGRESS.md.
 
 ## Product constraints
 

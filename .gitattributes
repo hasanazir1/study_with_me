@@ -1,5 +1,7 @@
 * text=auto eol=lf
 *.wav -text
+*.ogg -text
+*.webp -text
 *.jar -text
 *.ttf -text
 *.woff -text

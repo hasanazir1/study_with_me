@@ -56,9 +56,10 @@ def write(name,x,recorded=False):
         x*=.22/np.sqrt(np.mean(x*x))
     assert np.max(np.abs(x))<.90
     pcm=np.rint(x*32767).astype('<i2')
-    target=ROOT/'assets/audio'/f'{name}.wav'
-    with wave.open(str(target),'wb') as w:
-        w.setnchannels(2);w.setsampwidth(2);w.setframerate(RATE);w.writeframes(pcm.tobytes())
+    target=ROOT/'assets/audio'/f'{name}.ogg'
+    subprocess.run(['ffmpeg','-v','error','-y','-f','s16le','-ar',str(RATE),'-ac','2','-i','pipe:0',
+                    '-af','volume=-1.5dB','-map_metadata','-1','-c:a','libvorbis','-q:a','5','-bitexact',str(target)],
+                   input=pcm.tobytes(),check=True)
     report[name]={'source':'CC0 recording' if recorded else 'procedural','seconds':SECONDS,'sampleRate':RATE,'channels':2,'rmsDbFS':round(20*np.log10(np.sqrt(np.mean((pcm.astype(float)/32768)**2))),2),'peakDbFS':round(20*np.log10(np.max(np.abs(pcm.astype(float)))/32768),2),'sha256':hashlib.sha256(target.read_bytes()).hexdigest()}
     print(name,report[name]['source'],report[name]['rmsDbFS'],'dBFS',flush=True)
 
@@ -80,7 +81,7 @@ for _ in range(600):
     pan=rng.uniform(.2,.8);indexes=(start+np.arange(duration))%N
     bubbles[indexes,0]+=tone*np.sqrt(pan);bubbles[indexes,1]+=tone*np.sqrt(1-pan)
 write('bubbles',.6*bubbles+.22*noise(1.2,180,2000))
-(ROOT/'assets/audio/analysis.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+(ROOT/'tools/audio-analysis.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 # Gentle two-note completion cue, stored as a native notification resource.
 u=np.arange(int(RATE*2.6))/RATE;chime=np.zeros(len(u))
 for start,hz in [(0,523.251),(.65,659.255)]:

@@ -12,18 +12,54 @@
 .setup-heading {justify-content:space-between}
 .setup-heading h1 {font-size:clamp(25px,4vh,39px);margin:0;font-weight:600}
 .setup-heading button,.setup-links button,.setup-prayer {background:transparent;color:inherit;border:0}
-.setup-heading button {width:44px;height:44px}
+.setup-heading button {width:48px;height:48px}
 .setup-prayer {border-block:1px solid #81705c33;text-align:start;padding:10px 0;color:#5c614f;font-size:13px}
 .setup-goal,.setup-label {font-size:13px;font-weight:500}
 .setup-goal input {display:block;width:100%;margin-top:5px;padding:8px 12px;border:1px solid #9d907d55;background:#fff9f0;border-radius:12px;color:#433b33;font:inherit}
 .setup-presets {display:grid;grid-template-columns:repeat(4,1fr);gap:5px;direction:rtl}
-.setup-presets button {direction:ltr;background:#eae2d4;color:#544c41;border:0;border-radius:12px;min-height:42px;font:inherit;font-size:13px;padding:2px}
+.setup-presets button {direction:ltr;background:#eae2d4;color:#544c41;border:0;border-radius:12px;min-height:48px;font:inherit;font-size:13px;padding:2px}
 .setup-presets button[aria-pressed=true] {background:#d0ddc6;color:#263c2f;box-shadow:inset 0 0 0 1px #738669}
 .setup-start {justify-content:center;gap:9px;border:0;border-radius:16px;min-height:49px;background:#3f5546;color:white;font-size:17px;font-weight:600}
 .setup-links {justify-content:space-around}.setup-links button {padding:6px;font:inherit;font-size:12px}
 html[data-theme=dark] .setup-card {background:#243432f5;color:#faf1e4}
 html[data-theme=dark] .setup-prayer {color:#ddd4bd}
 #gameRoom {direction:ltr;background:#302621;isolation:isolate}
+#roomStage {position:absolute;inset:48px 0 66px;overflow:hidden}
+#roomHeader,#sessionDock {position:absolute;color:#fff8ec;font-family:inherit}
+#roomHeader {
+  inset:0 0 auto;height:48px;display:flex;align-items:center;gap:6px;
+  padding:0 14px;
+  background:#302a24;font-size:13px;
+}
+#sessionMenu {min-width:56px;min-height:48px;background:transparent;border:0;color:inherit;font:inherit;font-weight:600;padding:0 8px}
+#sessionMenu:focus-visible {outline:2px solid #d4e4c5;outline-offset:-4px;border-radius:9px}
+#roomClock {margin-inline-end:auto;font-weight:600;white-space:nowrap}
+#roomPrayer {border:0;border-inline-start:1px solid #99846c;padding:0 9px;background:none;color:inherit;min-height:48px;font:inherit}
+#sessionDock {
+  inset:auto 0 0;height:66px;display:flex;align-items:center;justify-content:center;gap:8px;
+  background:#302a24;padding:5px 9px;box-sizing:border-box;
+}
+.dock-timer {display:grid;min-width:66px;line-height:1.15;text-align:center}
+.dock-timer span {font-size:11px;color:#e0d0b9}
+.dock-timer b {font:600 24px/1.2 system-ui;font-variant-numeric:tabular-nums}
+#sessionDock button {font-weight:500;line-height:1.25;font-family:inherit;font-size:14px;min-height:48px;border:1px solid #8f7961;border-radius:12px;padding:5px 14px;background:#443b33;color:#fff8ec}
+#sessionDock #dockPrimary {background:#d4e4c5;color:#243720;border-color:#d4e4c5;font-weight:700}
+#gameRoom:not(.calibrating) #sessionNotice {bottom:70px}
+#gameRoom.calibrating #sessionDock,#gameRoom.calibrating #roomHeader {display:none}
+#gameRoom.calibrating #roomStage {inset:0}
+.duration-shortcuts,.duration-fields {display:flex;gap:8px;margin:12px 0}
+.duration-shortcuts button,.duration-fields label {flex:1;min-width:0}
+.duration-shortcuts button {min-height:48px;font:inherit;background:var(--soft);color:var(--text);border:1px solid var(--line);border-radius:12px;direction:ltr}
+.duration-fields input {display:block;width:100%;min-height:48px;font:inherit}
+#prayerCityDialog select,#prayerCityDialog button {min-height:44px}
+#prayerCityDialog .full {margin-top:12px}
+@media(max-width:580px){
+  #sessionDock {gap:4px;padding-inline:4px}
+  #sessionDock button {padding-inline:7px;font-size:12px}
+  .dock-timer {min-width:52px}
+  .dock-timer b {font-size:20px}
+  #roomHeader {font-size:12px}
+}
 #gameRoom::before {content:"";position:absolute;inset:-18px;background:center/cover url("room/room_clean_wide.webp");filter:blur(12px) brightness(.64)}
 #roomWorld {position:absolute;left:0;top:0;transform-origin:0 0;direction:ltr;overflow:hidden}
 #roomWorld>img,#weatherLayer,#roomTargets,#calMap {position:absolute;inset:0;width:100%;height:100%;user-select:none}
@@ -89,7 +125,6 @@ html[data-effects=light] #windowView img {transition:none}
 #screenPhase {font-size:18px;direction:rtl}
 .room-target {position:absolute;transform:translate(-50%,-50%);background:transparent;border:0;border-radius:40%;padding:0;min-width:0;min-height:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .room-target:focus-visible,.room-target.pulse {outline:3px solid #fff1c5;box-shadow:0 0 24px #ffd389;background:#ffeab81c}
-.room-target[data-id=drawer]::after {content:"أدوات";font:500 21px/1.5 Readex, sans-serif;white-space:nowrap;background:#53341bd9;color:#ffe5b9;border:1px solid #dfb47788;border-radius:5px;padding:1px 9px;position:absolute;top:60%;left:50%;transform:translateX(-50%)}
 #calMap {overflow:visible;touch-action:none}
 #calMap .handle {cursor:grab;fill:#fff1bc;stroke:#173e4a;stroke-width:3}
 #calBar,#sessionNotice {position:absolute;z-index:3;bottom:5px;left:50%;transform:translateX(-50%);background:#fff4e9f5;color:#3f4038;border-radius:14px;padding:5px 9px;display:flex;align-items:center;gap:5px;direction:rtl;font-size:12px}
@@ -100,4 +135,13 @@ html[data-effects=light] #windowView img {transition:none}
 html[data-effects=light] #studyPlate,html[data-effects=light] #lampGlow {transition:none}
 html[data-effects=light] #weatherRain,html[data-visible=false] #weatherRain {animation:none}
 @media (prefers-reduced-motion:reduce){#studyPlate,#lampGlow{transition:none}#weatherRain{animation:none!important}}
-@media (orientation:landscape) and (max-height:530px){.game-setup{flex-direction:row;gap:20px;justify-content:space-evenly}.setup-top{align-self:flex-start;width:auto;flex-direction:column;gap:6px}.setup-card{max-height:100%;gap:3px;padding:10px 18px}.setup-prayer{padding:4px 0}.setup-heading h1{font-size:22px}.setup-links button{padding:2px 7px}.setup-goal input{margin:0}.setup-start{min-height:38px}.setup-presets button{min-height:34px}}
+@media (orientation:landscape) and (max-height:530px){.game-setup{flex-direction:row;gap:20px;justify-content:space-evenly}.setup-top{align-self:flex-start;width:auto;flex-direction:column;gap:6px}.setup-card{max-height:100%;gap:3px;padding:10px 18px}.setup-prayer{padding:4px 0}.setup-heading h1{font-size:22px}.setup-links button{padding:2px 7px}.setup-goal input{margin:0}.setup-start{min-height:48px}.setup-presets button{min-height:48px}}
+
+#roomLoading {display:none}
+html[data-game=loading] #roomLoading {position:fixed;inset:0;display:grid;place-items:center;background:#302a24;color:#fff8ec}
+.setup-presets button,.duration-shortcuts button {direction:rtl;line-height:1.4}
+.setup-presets small,.duration-shortcuts small {display:block;font-size:.85em}
+.setup-links button,.setup-prayer,#roomPrayer,.sheet-header button[data-close] {min-height:48px;min-width:48px}
+.toast {pointer-events:none}
+html[data-session-phase^="session_"] .toast {bottom:74px}
+.sheet .toast {position:sticky;inset:auto;bottom:0;margin:8px 0 0}

@@ -7,7 +7,6 @@ import android.media.*;
 import android.media.session.*;
 import android.os.*;
 import org.json.*;
-import java.io.InputStream;
 import java.util.concurrent.*;
 
 /** A continuous native PCM stream: sample-clock loops, layers and fades outside WebView. */
@@ -25,7 +24,7 @@ public final class SoundService extends Service {
     private volatile int epoch=0,request=0;
     private volatile boolean destroyed=false;
     private boolean streaming=false,resumeOnGain=false,ducked=false;
-    private String current="",label="أصوات الدراسة";
+    private String pending="",current="",label="أصوات الدراسة";
     private String[] ids=new String[0];
     private short[][] samples=new short[0][];
     private JSONObject config;
@@ -90,6 +89,8 @@ public final class SoundService extends Service {
         String selected=AppStore.settings(this).optString("sound","rain");
         if(selected.equals("silence")){pausePlayback(true,true);return;}
         if(selected.equals(current)&&config!=null){request++;loading=false;applyLevels();ensureStream();publish();return;}
+        if (loading && selected.equals(pending)) return;
+        pending = selected;
         final int token=++request;loading=true;
         loader.execute(()->{
             try{
@@ -97,9 +98,10 @@ public final class SoundService extends Service {
                 String[] nextIds=new String[layers.length()];short[][] nextSamples=new short[layers.length()][];
                 for(int i=0;i<layers.length();i++){
                     String file=layers.getJSONObject(i).getString("file");
-                    if(!file.matches("[a-z]+\\.wav"))throw new IllegalArgumentException("Invalid audio path");
+                    if(!file.matches("[a-z]+\\.ogg"))throw new IllegalArgumentException("Invalid audio path");
                     nextIds[i]=selected+"_"+i;
-                    try(InputStream in=getAssets().open("audio/"+file)){nextSamples[i]=PcmWave.read(in);}
+                    if (token != request || destroyed) return;
+                    nextSamples[i] = VorbisLoop.read(getAssets(), file, () -> token != request || destroyed);
                     if(token!=request||destroyed)return;
                 }
                 main.post(()->{if(token!=request||!active||destroyed)return;current=selected;config=next;ids=nextIds;samples=nextSamples;label=next.optString("name");loading=false;applyLevels();ensureStream();publish();});

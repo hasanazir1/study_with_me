@@ -85,17 +85,38 @@ public final class AppStore {
     }
     static void saveTimer(Context c, TimerCore t) {
         // commit ensures an alarm or process restart sees the same state as the UI.
-        prefs(c).edit().putString("timer",timerJson(t).toString()).commit();
+        saveTimer(prefs(c).edit(), t);
+    }
+    private static void saveTimer(SharedPreferences.Editor editor, TimerCore t) {
+        if (!editor.putString("timer",timerJson(t).toString()).commit()) throw new IllegalStateException("تعذّر حفظ الجلسة");
+    }
+    static void reconcileBoot(Context c) {
+        synchronized (LOCK) {
+            int boot = android.provider.Settings.Global.getInt(c.getContentResolver(),
+                    android.provider.Settings.Global.BOOT_COUNT, -1);
+            if (boot < 0) return;
+            SharedPreferences prefs = prefs(c);
+            int previous = prefs.getInt("timerBoot", -1);
+            if (previous == boot) return;
+            TimerCore timer = loadTimer(c);
+            long wall = System.currentTimeMillis();
+            SharedPreferences.Editor editor = prefs.edit().putInt("timerBoot", boot);
+            if (timer.changedBoot(previous, boot, SystemClock.elapsedRealtime(), wall)) {
+                timer.recoverAfterReboot(wall);
+                saveTimer(editor, timer);
+            } else {
+                editor.commit();
+            }
+        }
     }
     static String dayKey(long wall) {
         return new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date(wall));
     }
-    static void credit(Context c, TimerCore t, long elapsed) {
+    private static void credit(Context c, SharedPreferences.Editor editor, TimerCore t, long elapsed) {
         long start = t.segmentStartWall;
         long delta = t.creditUntil(elapsed);
         if (delta == 0) return;
         SharedPreferences p = prefs(c);
-        SharedPreferences.Editor editor = p.edit();
         long end = start + delta;
         while (start < end) {
             Calendar boundary = Calendar.getInstance();
@@ -108,7 +129,6 @@ public final class AppStore {
             editor.putLong(key,p.getLong(key,0) + chunkEnd - start);
             start = chunkEnd;
         }
-        editor.commit();
     }
     public static boolean finishDue(Context c) {
         synchronized (LOCK) {
@@ -119,14 +139,15 @@ public final class AppStore {
                 Alarms.scheduleTimer(c,t);
             }
             if (!t.running() || now < t.deadlineElapsed) return false;
-            credit(c,t,now);
+            SharedPreferences.Editor editor = prefs(c).edit();
+            credit(c,editor,t,now);
             t.finishIfDue(now);
             if(settings(c).optBoolean("autoBreak",true)) t.queueAutoBreak(now,System.currentTimeMillis());
             if (t.phase.equals("focus")) {
                 String key = "rounds." + dayKey(t.deadlineWall);
-                prefs(c).edit().putInt(key,prefs(c).getInt(key,0)+1).commit();
+                editor.putInt(key,prefs(c).getInt(key,0)+1);
             }
-            saveTimer(c,t);
+            saveTimer(editor,t);
             Alarms.scheduleTimer(c,t);
             Alarms.timerFinished(c,t.phase.equals("focus"),t.waitingForBreak());
             Haptics.pulse(c,false);
@@ -139,11 +160,22 @@ public final class AppStore {
             finishDue(c);
             TimerCore t = loadTimer(c);
             long elapsed = SystemClock.elapsedRealtime(), wall = System.currentTimeMillis();
+            SharedPreferences.Editor editor = prefs(c).edit();
             switch (action) {
+                case "startFocus": {
+                    int focus = data.optInt("focus", t.focusMinutes);
+                    int rest = data.optInt("rest", t.breakMinutes);
+                    TimerCore.validateDurations(focus, rest);
+                    credit(c,editor,t,elapsed);
+                    t.reset();
+                    t.configure(focus,rest);
+                    t.start(elapsed,wall);
+                    break;
+                }
                 case "start": t.start(elapsed,wall); break;
-                case "pause": credit(c,t,elapsed); t.pause(elapsed); break;
-                case "reset": credit(c,t,elapsed); t.reset(); break;
-                case "next": credit(c,t,elapsed); t.next(); break;
+                case "pause": credit(c,editor,t,elapsed); t.pause(elapsed); break;
+                case "reset": credit(c,editor,t,elapsed); t.reset(); break;
+                case "next": credit(c,editor,t,elapsed); t.next(); break;
                 case "cancelAutoBreak": t.cancelAutoBreak(); break;
                 case "preset": t.configure(data.getInt("focus"),data.getInt("rest")); break;
                 case "fit":
@@ -160,7 +192,7 @@ public final class AppStore {
                     return;
                 default: throw new IllegalArgumentException("Unknown action");
             }
-            saveTimer(c,t);
+            saveTimer(editor,t);
             Alarms.scheduleTimer(c,t);
             if ((action.equals("pause") || action.equals("reset") || action.equals("next")) && settings(c).optBoolean("stopSoundWithTimer",true)) SoundService.stop(c);
         }
@@ -218,9 +250,10 @@ public final class AppStore {
                 saveTimer(c,t);Alarms.cancelTimer(c);
             }
             if(t.running() && pause) {
-                long now=SystemClock.elapsedRealtime(); credit(c,t,now); t.pause(now);
+                SharedPreferences.Editor editor=prefs(c).edit();
+                long now=SystemClock.elapsedRealtime(); credit(c,editor,t,now); t.pause(now);
                 t.message="حان وقت "+name+". صلِّ، وكمّل جلستك لما ترجع.";
-                saveTimer(c,t); Alarms.cancelTimer(c);
+                saveTimer(editor,t); Alarms.cancelTimer(c);
             }
             if(pause) SoundService.stop(c);
         }

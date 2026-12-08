@@ -17,11 +17,34 @@ let browser;
   const target=id=>loc('.room-target[data-id="'+id+'"]');
   const screenshot=async name=>{if(process.env.SAKIN_SCREENSHOTS){
     fs.mkdirSync(process.env.SAKIN_SCREENSHOTS,{recursive:true});
-    await page.screenshot({path:path.join(process.env.SAKIN_SCREENSHOTS,'sakin-1.5-'+name+'.png')});
+    await page.screenshot({path:path.join(process.env.SAKIN_SCREENSHOTS,'sakin-1.6.0-'+name+'.png')});
   }};
   await page.goto('http://127.0.0.1:8767');
   await loc('html[data-game=ready]').waitFor();
-  await page.evaluate(()=>Sakin.saveSettings(JSON.stringify({configured:true,city:'الخليل',timezone:'Asia/Hebron'})));
+  await page.setViewportSize({width:320,height:568});
+  assert.equal(await loc('#beginSession').isEnabled(),true);
+  assert.match(await loc('#setupPrayer').textContent(),/مدينتك/);
+  await loc('#beginSession').click();
+  await loc('#gameRoom[data-plate=study_notebook]').waitFor();
+  await loc('#dockDuration').click();
+  for(const invalid of ['', '0','241','1.5']){
+    await loc('#newFocusMinutes').fill(invalid);
+    await loc('#newFocusForm .primary').click();
+    assert(await loc('#newFocusDialog').isVisible());
+    assert.equal(await page.evaluate(()=>__preview.timer.focusMinutes),25);
+  }
+  await loc('#newFocusDialog [data-close]').click();
+  await loc('#newFocusDialog').waitFor({state:'hidden'});
+  await target('drawer').click();
+  await loc('#endSession').click();
+  await loc('#sessionSetup').waitFor();
+  await page.setViewportSize({width:393,height:852});
+  await loc('#setupPrayer').click();
+  await loc('#prayerCity').selectOption('hebron');
+  await loc('#viewCityPrayers').click();
+  await loc('#prayersDialog').waitFor();
+  assert.equal(await loc('#prayerRows .prayer-row').count(),5);
+  await loc('#prayersDialog [data-close]').click();
   await loc('[data-setup-preset="50"]').click();
   assert.equal(await loc('[data-setup-preset="50"]').getAttribute('aria-pressed'),'true');
   await loc('#setupGoal').fill('الفصل الثاني');
@@ -57,13 +80,16 @@ let browser;
   await page.emulateMedia({reducedMotion:'no-preference'});
   assert(await target('paper').isHidden());
   assert.equal(await page.evaluate(()=>__preview.settings.task),'الفصل الثاني');
-  for(const [w,h] of [[844,390],[800,360],[768,432],[1024,768],[568,320]]){
+  for(const [w,h] of [[1280,576],[844,390],[800,360],[768,432],[1024,768],[568,320]]){
     await page.setViewportSize({width:w,height:h});
     for(const id of ['timer','window','book','device','lamp','drawer']){
       const b=target(id);await b.click({trial:true,timeout:4000});
       const box=await b.boundingBox();assert(box.width>=47.9&&box.height>=47.9,id);
     }
   }
+  assert.equal(await target('drawer').evaluate(el=>getComputedStyle(el,'::after').content),'none');
+  await loc('#sessionMenu').click();await loc('#toolsDialog').waitFor();
+  await loc('#toolsDialog [data-close]').click();await loc('#toolsDialog').waitFor({state:'hidden'});
   await target('book').click();await loc('#journalDialog').waitFor();
   await loc('#journalDialog [data-close]').click();
   await target('device').click();await loc('#audioDialog').waitFor();await loc('#audioDialog [data-close]').click();
@@ -79,7 +105,24 @@ let browser;
   await target('window').click();await loc('[data-room-choice=sea]').click();
   await loc('#roomDialog [data-close]').click();
   await loc('#gameRoom[data-mood=sea][data-plate=empty]').waitFor();
-  await page.evaluate(()=>__preview.advance(60500));await loc('#sessionSetup').waitFor();
+  await loc('#roomDialog').waitFor({state:'hidden'});
+  await screenshot('break');
+  await loc('#dockPrimary').click();
+  await loc('#gameRoom[data-plate=study_notebook]').waitFor();
+  assert.equal(await loc('#dockPhase').textContent(),'تركيز');
+  await loc('#dockPrimary').click();
+  assert.equal(await page.evaluate(()=>__preview.timer.status),'paused');
+  await loc('#dockDuration').click();
+  await loc('[data-duration="50,10"]').click();
+  await loc('#newFocusForm .primary').click();
+  assert.deepEqual(await page.evaluate(()=>[__preview.timer.focusMinutes,__preview.timer.breakMinutes,__preview.timer.status]),[50,10,'running']);
+  await loc('#sessionDock [data-control=openAudio]').click();
+  await loc('#miniSound').click();
+  assert.equal(await page.evaluate(()=>JSON.parse(Sakin.getSnapshot()).soundPlaying),true);
+  await loc('#audioDialog [data-close]').click();
+  await loc('#sessionDock [data-control=openPrayers]').click();
+  await loc('#prayersDialog [data-close]').click();
+  await target('drawer').click();await loc('#endSession').click();await loc('#sessionSetup').waitFor();
   await loc('#sessionSetup [data-control=openSettings]').click();
   await loc('.cal-settings summary').click();await loc('#calStart').click();
   await loc('#calObject').selectOption('timer');const handle=loc('#calMap circle').first();

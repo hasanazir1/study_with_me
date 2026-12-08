@@ -29,6 +29,12 @@ public final class TimerCoreTest {
         timer.start(100, 1000);
         timer.recoverAfterReboot(61000);
         check(timer.status.equals("paused") && timer.remainingMs == 120000, "reboot recovers paused remaining time");
+        TimerCore restored = new TimerCore();
+        restored.start(200000, 500000);
+        check(!restored.changedBoot(8, 8, 220000, 520000), "forced stop during same device boot");
+        check(restored.changedBoot(8, 9, 1000, 520000), "new device boot");
+        check(!restored.changedBoot(-1, 8, 220000, 520000), "legacy running timer survives upgrade");
+        check(restored.changedBoot(-1, 9, 1000, 520000), "legacy timer after elapsed clock reset");
         boolean rejected = false;
         try { timer.configure(0, 5); } catch (IllegalArgumentException e) { rejected = true; }
         check(rejected, "reject invalid durations");

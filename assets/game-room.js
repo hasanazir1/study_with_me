@@ -20,7 +20,7 @@
     lamp: () => show('lampDialog'),
     timer: () => hooks.command(snapshot.timer.status === 'running' ? 'pause' : 'start'),
     journal: () => trigger('openJournal'),
-    prayer: () => trigger(snapshot.settings.configured ? 'openPrayers' : 'setupLocation'),
+    prayer: () => snapshot.settings.configured ? trigger('openPrayers') : show('prayerCityDialog'),
     audio: () => trigger('openAudio'),
     tools: () => show('toolsDialog')
   };
@@ -49,7 +49,7 @@
   function layout() {
     const stage=$('gameRoom'), world=$('roomWorld');
     if (!ready || stage.hidden) return;
-    const {w,h}=scene.image, width=stage.clientWidth, height=stage.clientHeight;
+    const {w,h}=scene.image, width=$('roomStage').clientWidth, height=$('roomStage').clientHeight;
     // Preserve the desk and both plates' hotspots across a crossfade. Tablets
     // can need a little overscan beyond the image; the backdrop fills that edge.
     const frame = [...scene.frame];
@@ -134,7 +134,14 @@
     }
     $('setupCustom').textContent=$('customTimerLabel').textContent;
     $('setupCustom').setAttribute('aria-pressed',$('customTimer').getAttribute('aria-pressed'));
-    $('beginSession').querySelector('span').textContent=$('startLabel').textContent;
+    $('roomClock').textContent=v.time;
+    $('roomPrayer').textContent=v.prayer;
+    $('dockTime').textContent=v.remaining;
+    const isBreak=t.phase==='break';
+    const isPaused=t.status==='paused';
+    const label=isBreak?'استراحة':'تركيز';
+    $('dockPhase').textContent=t.autoBreakRemainingMs?'اكتمل التركيز':isPaused?label+' متوقّف':label;
+    $('dockPrimary').textContent=isBreak||t.autoBreakRemainingMs?'ابدأ التركيز':isPaused?'استكمال التركيز':'إيقاف مؤقّت';
     $('screenDigits').textContent=v.remaining;
     $('screenPhase').textContent=t.status==='paused'?'متوقّف':t.autoBreakRemainingMs?'اكتمل التركيز':t.phase==='focus'?'تركيز':'استراحة';
     $('sessionNotice').hidden=!t.autoBreakRemainingMs;
@@ -244,6 +251,7 @@
   }
   function calibrationMode(on) {
     calibration=on;
+    $('gameRoom').classList.toggle('calibrating',on);
     $('calBar').hidden=!on;
     $('calMap').toggleAttribute('hidden', !on);
     $('roomTargets').inert=on;
@@ -362,7 +370,41 @@
       for(const b of document.querySelectorAll('[data-setup-preset]'))b.onclick=()=>document.querySelector('[data-focus="'+b.dataset.setupPreset+'"]').click();
       $('setupPrayer').onclick=actions.prayer;
       $('setupGoal').onchange=()=>hooks.save({task:$('setupGoal').value.trim()});
-      $('beginSession').onclick=()=>trigger('start');
+      $('beginSession').onclick=()=>hooks.command('startFocus');
+      $('roomPrayer').onclick=actions.prayer;
+      $('sessionMenu').onclick=actions.tools;
+      $('dockPrimary').onclick=()=>{
+        const timer=snapshot.timer;
+        if(timer.phase==='break'||timer.autoBreakRemainingMs)hooks.command('startFocus');
+        else actions.timer();
+      };
+      $('dockDuration').onclick=()=>{
+        $('newFocusMinutes').value=snapshot.timer.focusMinutes;
+        $('newRestMinutes').value=snapshot.timer.breakMinutes;
+        show('newFocusDialog');
+      };
+      for(const button of document.querySelectorAll('[data-duration]')){
+        button.onclick=()=>{
+          const [focus,rest]=button.dataset.duration.split(',');
+          $('newFocusMinutes').value=focus;
+          $('newRestMinutes').value=rest;
+        };
+      }
+      $('newFocusForm').onsubmit=event=>{
+        event.preventDefault();
+        const focus=$('newFocusMinutes').valueAsNumber,rest=$('newRestMinutes').valueAsNumber;
+        if(hooks.command('startFocus',{focus,rest}))$('newFocusDialog').close();
+      };
+      const cities=$('prayerCity');
+      for(const option of $('citySelect').options){
+        if(option.value && !['gps','manual'].includes(option.value))cities.add(new Option(option.text,option.value));
+      }
+      $('viewCityPrayers').onclick=()=>{
+        const select=$('citySelect');
+        select.value=cities.value;
+        select.dispatchEvent(new Event('change'));
+        if(snapshot.settings.configured)trigger('openPrayers');
+      };
       $('toolLamp').onclick=actions.lamp;
       $('toolDisplay').onclick=()=>trigger('displayMode');
       $('endSession').onclick=()=>{if(hooks.command('reset') && snapshot.timer.phase!=='focus')hooks.command('next');$('toolsDialog').close();};

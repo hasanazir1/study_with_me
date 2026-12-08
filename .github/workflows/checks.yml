@@ -39,7 +39,9 @@ jobs:
           python tests/check_ui.py
           python tests/check_scene.py
       - name: Verify offline audio assets and mix headroom
-        run: python tests/check_audio.py
+        run: |
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
+          python tests/check_audio.py
       - name: Check JavaScript syntax
         run: |
           node --check assets/app.js

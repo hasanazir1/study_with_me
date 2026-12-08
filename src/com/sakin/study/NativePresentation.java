@@ -58,7 +58,7 @@ public final class NativePresentation {
         running=nextRunning;
         setAwake(resumed&&(timer.running()||timer.waitingForBreak())&&settings.optBoolean("keepScreen",true));
         String nextTheme=settings.optString("theme","light");
-        if(!nextTheme.equals(theme)){theme=nextTheme;int color=Color.parseColor(theme.equals("dark")?"#152C30":"#FAF7F2");root.setBackgroundColor(color);web.setBackgroundColor(color);updateBars();}
+        if(!nextTheme.equals(theme)){theme=nextTheme;updateBars();}
     }
     private void setAwake(boolean value){
         if(awake==value)return;awake=value;
@@ -86,7 +86,10 @@ public final class NativePresentation {
     public void focus(boolean focused){if(focused)updateBars();}
     public void configuration(Configuration configuration){root.requestApplyInsets();updateBars();notifyWeb();}
     private void updateBars(){
-        boolean light=!theme.equals("dark");
+        boolean light=!immersive&&!theme.equals("dark");
+        int surface=Color.parseColor(immersive?"#302A24":light?"#FAF7F2":"#152C30");
+        root.setBackgroundColor(surface);
+        web.setBackgroundColor(surface);
         if(Build.VERSION.SDK_INT>=30){
             WindowInsetsController controller=activity.getWindow().getInsetsController();
             if(controller!=null){

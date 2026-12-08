@@ -43,6 +43,7 @@ public final class MainActivity extends Activity {
     private LocationManager locations;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        AppStore.reconcileBoot(this);
         // This requested visual refresh starts in light mode once; functional data stays intact.
         if(AppStore.prefs(this).getInt("designVersion",1)<2){
             try{JSONObject settings=AppStore.settings(this);settings.put("theme","light");AppStore.prefs(this).edit().putString("settings",settings.toString()).putInt("designVersion",2).commit();}catch(Exception ignored){ }
@@ -63,7 +64,7 @@ public final class MainActivity extends Activity {
                 if("https".equals(uri.getScheme())&&"appassets.sakin.local".equals(uri.getHost())){
                     String path=uri.getPath();if(path==null||path.contains(".."))return blocked();
                     if(path.equals("/"))path="/index.html";
-                    String mime=path.endsWith(".json")?"application/json":path.endsWith(".webp")?"image/webp":path.endsWith(".css")?"text/css":path.endsWith(".js")?"application/javascript":path.endsWith(".ttf")?"font/ttf":path.endsWith(".txt")?"text/plain":path.endsWith(".wav")?"audio/wav":"text/html";
+                    String mime=path.endsWith(".json")?"application/json":path.endsWith(".webp")?"image/webp":path.endsWith(".css")?"text/css":path.endsWith(".js")?"application/javascript":path.endsWith(".ttf")?"font/ttf":path.endsWith(".txt")?"text/plain":path.endsWith(".ogg")?"audio/ogg":"text/html";
                     try{return new WebResourceResponse(mime,mime.startsWith("image/")||mime.startsWith("font/")||mime.startsWith("audio/")?null:"UTF-8",getAssets().open(path.substring(1)));}catch(Exception e){return blocked();}
                 }
                 return blocked();
@@ -105,10 +106,7 @@ public final class MainActivity extends Activity {
                 }else if(action.equals("previewChime")){
                     CompletionTone.play(MainActivity.this);
                 }else AppStore.command(MainActivity.this,action,new JSONObject(payload));
-                if((action.equals("start")||action.equals("fit"))&&!wasRunning&&AppStore.loadTimer(MainActivity.this).running())Haptics.pulse(MainActivity.this,true);
-                if((action.equals("start")||action.equals("fit")||action.equals("sound")||action.equals("playSound"))&&Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED&&!AppStore.prefs(MainActivity.this).getBoolean("notificationRequested",false)){
-                    AppStore.prefs(MainActivity.this).edit().putBoolean("notificationRequested",true).apply();requestNotifications();
-                }
+                if((action.equals("start")||action.equals("startFocus")||action.equals("fit"))&&!wasRunning&&AppStore.loadTimer(MainActivity.this).running())Haptics.pulse(MainActivity.this,true);
                 runOnUiThread(()->updateScreen());
                 return "";
             }catch(Exception e){return e.getMessage()==null?"تعذّر تنفيذ الطلب":e.getMessage();}

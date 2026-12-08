@@ -100,6 +100,7 @@
   const arabic = number => Number(number).toLocaleString('ar');
   function toast(message) {
     if(!message)return;
+    (document.querySelector('dialog[open]') || document.body).appendChild($('toast'));
     $('toast').textContent=message; $('toast').hidden=false;
     clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4500);
   }
@@ -112,8 +113,15 @@
     catch(e){toast('تعذّر حفظ الإعدادات.');return false;}
   }
   function zone() {const s=snapshot.settings;return s.configured&&!s.gps?s.timezone:snapshot.deviceTimezone;}
-  function timeParts(timestamp,timezone=zone()) {
-    const parts=new Intl.DateTimeFormat('en-US',{timeZone:timezone,hour:'numeric',minute:'2-digit',hour12:true}).formatToParts(new Date(timestamp));
+  let formattedZone, clockFormat, dateFormat;
+  function timeParts(timestamp) {
+    const timezone=zone();
+    if(timezone!==formattedZone || !clockFormat){
+      clockFormat=new Intl.DateTimeFormat('en-US',{timeZone:timezone,hour:'numeric',minute:'2-digit',hour12:true});
+      dateFormat=new Intl.DateTimeFormat('ar',{timeZone:timezone,weekday:'long',day:'numeric',month:'long'});
+      formattedZone=timezone;
+    }
+    const parts=clockFormat.formatToParts(timestamp);
     const part=type=>(parts.find(p=>p.type===type)||{}).value||'';
     return {digits:part('hour')+':'+part('minute'),period:part('dayPeriod')==='AM'?'ص':'م'};
   }
@@ -139,8 +147,8 @@
     const clock=timeParts(snapshot.now);
     $('clock').textContent=clock.digits;$('ampm').textContent=clock.period;
     $('clockZone').textContent=s.configured?'• '+s.city:'';
-    $('date').textContent=new Intl.DateTimeFormat('ar',{timeZone:zone(),weekday:'long',day:'numeric',month:'long'}).format(new Date(snapshot.now));
-    renderDigits(countdown(t.remainingMs));
+    $('date').textContent=dateFormat.format(snapshot.now);
+    if(!root.dataset.game)renderDigits(countdown(t.remainingMs));
     $('timer').classList.toggle('long',t.remainingMs>=100*60000);
     $('phaseLabel').textContent=t.status==='paused'?'إيقاف مؤقّت':t.phase==='focus'?'وقت التركيز':'وقت تستريح';
     $('roundLabel').textContent=t.phase==='focus'?'جلسة '+arabic(snapshot.todayRounds+1):'استراحة تستاهلها';
@@ -165,7 +173,7 @@
     if(document.activeElement!==$('task'))$('task').value=s.task||'';
     $('taskPreview').textContent=s.task||'شو هدف جلستك؟';
     const next=nextPrayer();
-    window.GameRoom?.render(snapshot, {time:clockText(snapshot.now), remaining:countdown(t.remainingMs), prayer:next?next.name+' '+clockText(next.time)+' · باقي '+countdown(next.time-snapshot.now,true):'اختَر مدينتك لمواقيت الصلاة'});
+    window.GameRoom?.render(snapshot, {time:clock.digits+' '+clock.period, remaining:countdown(t.remainingMs), prayer:next?next.name+' '+clockText(next.time)+' · باقي '+countdown(next.time-snapshot.now,true):(snapshot.prayerError||'اختَر مدينتك لمواقيت الصلاة')});
     $('prayerEmpty').hidden=Boolean(next);$('prayerContent').hidden=!next;
     $('prayerError').hidden=!snapshot.prayerError;$('prayerError').textContent=snapshot.prayerError||'';
     $('fitPrayer').disabled=!next||active||next.time-snapshot.now<120000;
@@ -182,8 +190,8 @@
     $('soundToggle').setAttribute('aria-pressed',String(playing));$('miniSound').setAttribute('aria-pressed',String(playing));
     $('soundIcon').setAttribute('href',playing?'#pause':'#play');
     $('soundToggleLabel').textContent=playing?'إيقاف':'تشغيل';$('soundToggle').setAttribute('aria-label',playing?'إيقاف الصوت':'تشغيل الصوت');
-    $('miniSoundLabel').textContent=playing?'إيقاف الصوت':'تشغيل الصوت';$('miniSoundIcon').setAttribute('href',playing?'#pause':'#play');
-    $('soundStatus').textContent=snapshot.soundLoading?'نجهّز جوّك…':playing?'شغّال، حتى لو سكّرت الشاشة':'كل الأصوات على جوالك، بدون إنترنت';
+    $('miniSoundLabel').textContent=snapshot.soundLoading?'جارٍ تجهيز الصوت…':playing?'إيقاف الصوت':'تشغيل الصوت';$('miniSoundIcon').setAttribute('href',playing?'#pause':'#play');
+    $('soundStatus').textContent=snapshot.audioError?snapshot.audioError:snapshot.soundLoading?'نجهّز جوّك…':playing?'شغّال، حتى لو سكّرت الشاشة':'كل الأصوات على جوالك، بدون إنترنت';
     const preset=audioCatalog.find(p=>p.id===s.sound)||audioCatalog[0];
     $('currentSoundLabel').textContent=preset.name;
     $('currentSoundUse').setAttribute('href','#'+preset.icon);
@@ -249,7 +257,7 @@
   function renderPrayers(){
     const current=snapshot.prayers.slice(0,5),next=nextPrayer();
     $('prayerRows').textContent='';
-    $('prayerDateLabel').textContent=snapshot.settings.city+' • '+$('date').textContent;
+    $('prayerDateLabel').textContent=current.length?snapshot.settings.city+' • '+$('date').textContent:(snapshot.prayerError||'اختَر مدينتك من إعدادات المواقيت');
     current.forEach(p=>{
       const row=document.createElement('div');row.className='prayer-row'+(next&&next.id===p.id&&next.day===p.day?' next':'');
       const name=document.createElement('span');name.textContent=p.name;
